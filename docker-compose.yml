@@ -1,0 +1,36 @@
+services:
+  bitcoind:
+    image: bitcoin/bitcoin:29
+    container_name: bitcoind-testnet4
+    command:
+      - -conf=/bitcoin/bitcoin.conf
+    volumes:
+      - ./bitcoin:/bitcoin
+    ports:
+      - "48333:48333"   # P2P testnet4
+      - "48332:48332"   # RPC testnet4
+      - "28332:28332"   # ZMQ block
+      - "28333:28333"   # ZMQ tx
+    restart: unless-stopped
+
+  electrs:
+    image: mempool/electrs:latest
+    container_name: electrs-testnet4
+    depends_on:
+      - bitcoind
+    entrypoint: >
+      electrs
+        --network testnet4 
+        --daemon-rpc-addr bitcoind:48332
+        --daemon-dir /bitcoin
+        --jsonrpc-import
+        --http-addr 0.0.0.0:13002
+        --cookie "bitcoin:bitcoin"
+        -v
+    volumes:
+      - ./bitcoin:/bitcoin
+      - ./electrs/data:/data
+    ports:
+      - "13002:13002"
+    restart: unless-stopped
+
